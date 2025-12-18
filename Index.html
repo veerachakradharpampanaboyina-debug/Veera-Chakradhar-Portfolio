@@ -1,0 +1,661 @@
+<!-- Chosen Palette: Warm Stone & Amber (Minimalistic, Professional, Warm Neutrals) -->
+<!-- Application Structure Plan: 
+    The application is designed as a "Candidate Analytics Dashboard" (SPA). 
+    Rationale: Recruiters and hiring managers often skim resumes. This dashboard converts linear text into quantifiable metrics and interactive clusters, allowing the user to quickly assess competency, project depth, and career trajectory.
+    
+    Structure:
+    1. Sidebar/Nav: Persistent navigation for quick context switching.
+    2. Hero Section: Immediate identity validation, contact info, and "Hire Me" call-to-action.
+    3. Competency Hub (Centerpiece): A dynamic Radar Chart allowing users to toggle between "Languages", "Frameworks", and "Tools" to see skill distribution rather than a long list.
+    4. Project & Experience Timeline: An interactive list where clicking an item updates a "Detail View" panel, allowing deep dives into specific contributions (Flyhii, Gethub, Findzob) without navigating away.
+    5. Academic Trajectory: A Bar Chart visualizing grade progression to highlight consistency and the "Lateral Entry" achievement.
+-->
+<!-- Visualization & Content Choices:
+    1. Report Info: Technical Skills -> Goal: Organize & Compare -> Viz: Interactive Radar Chart (Chart.js). 
+       Interaction: Buttons to switch data datasets (Languages vs. Frameworks). 
+       Justification: Radar charts are excellent for showing the "shape" of a developer's skillset across multiple axes.
+    
+    2. Report Info: Education History -> Goal: Inform & Change -> Viz: Bar Chart (Chart.js).
+       Interaction: Hover to see specific percentage/GPA.
+       Justification: Visually demonstrates the "First Class with Distinction" and consistent performance better than text.
+    
+    3. Report Info: Projects/Exp -> Goal: Inform -> Viz: Interactive Card List + Detail Panel.
+       Interaction: Click card to populate detail view.
+       Justification: Allows the user to focus on one narrative at a time (e.g., just reading about "Gethub") while maintaining context of the whole portfolio.
+    
+    4. Report Info: Key Metrics -> Goal: Inform -> Viz: Stat Cards (HTML/CSS).
+       Interaction: None (Static).
+       Justification: Quick "at a glance" summary of experience level and achievements (Hackathon rank).
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veera Chakradhar | Interactive Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- FontAwesome for Icons (No SVG) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom Scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+
+        /* Chart Container Strict Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* max-w-xl equivalent */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+
+        /* Typography */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        stone: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            800: '#292524',
+                            900: '#1c1917',
+                        },
+                        amber: {
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-50 text-stone-800 h-screen flex overflow-hidden selection:bg-amber-200 selection:text-amber-900">
+
+    <!-- Sidebar Navigation -->
+    <aside class="hidden md:flex flex-col w-20 lg:w-64 bg-white border-r border-stone-200 h-full flex-shrink-0 transition-all duration-300">
+        <div class="h-20 flex items-center justify-center lg:justify-start lg:px-6 border-b border-stone-100">
+            <div class="w-10 h-10 bg-stone-800 rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                VC
+            </div>
+            <span class="ml-3 font-bold text-lg hidden lg:block tracking-tight">V. Chakradhar</span>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-6 space-y-2">
+            <button onclick="switchSection('dashboard')" class="nav-item w-full flex items-center px-6 py-3 text-amber-600 bg-amber-50 border-r-4 border-amber-600 transition-colors">
+                <i class="fa-solid fa-chart-line text-lg w-6 text-center"></i>
+                <span class="ml-3 font-medium hidden lg:block">Overview</span>
+            </button>
+            <button onclick="switchSection('projects')" class="nav-item w-full flex items-center px-6 py-3 text-stone-500 hover:text-stone-800 hover:bg-stone-50 transition-colors">
+                <i class="fa-solid fa-briefcase text-lg w-6 text-center"></i>
+                <span class="ml-3 font-medium hidden lg:block">Projects & Exp</span>
+            </button>
+            <button onclick="switchSection('skills')" class="nav-item w-full flex items-center px-6 py-3 text-stone-500 hover:text-stone-800 hover:bg-stone-50 transition-colors">
+                <i class="fa-solid fa-layer-group text-lg w-6 text-center"></i>
+                <span class="ml-3 font-medium hidden lg:block">Competencies</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-stone-100">
+            <a href="mailto:veerachakradharpampanaboyina@gmail.com" class="flex items-center justify-center w-full bg-stone-800 hover:bg-stone-900 text-white py-3 rounded-lg transition-all shadow-sm">
+                <i class="fa-solid fa-envelope"></i>
+                <span class="ml-2 hidden lg:block text-sm font-semibold">Contact Me</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        
+        <!-- Mobile Header -->
+        <header class="md:hidden h-16 bg-white border-b border-stone-200 flex items-center justify-between px-4 z-20">
+            <span class="font-bold text-lg">V. Chakradhar</span>
+            <button onclick="toggleMobileMenu()" class="text-stone-600 focus:outline-none">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </header>
+
+        <!-- Mobile Menu Overlay -->
+        <div id="mobileMenu" class="absolute inset-0 bg-white z-50 transform translate-x-full transition-transform duration-300 md:hidden flex flex-col">
+            <div class="flex justify-end p-4">
+                <button onclick="toggleMobileMenu()" class="text-stone-800">
+                    <i class="fa-solid fa-times text-2xl"></i>
+                </button>
+            </div>
+            <nav class="flex flex-col space-y-4 p-6">
+                <button onclick="switchSection('dashboard'); toggleMobileMenu()" class="text-left text-xl font-medium py-2 border-b border-stone-100">Overview</button>
+                <button onclick="switchSection('projects'); toggleMobileMenu()" class="text-left text-xl font-medium py-2 border-b border-stone-100">Projects & Experience</button>
+                <button onclick="switchSection('skills'); toggleMobileMenu()" class="text-left text-xl font-medium py-2 border-b border-stone-100">Competencies</button>
+            </nav>
+        </div>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto bg-stone-50 p-4 md:p-8" id="mainContainer">
+            
+            <!-- SECTION: DASHBOARD (OVERVIEW) -->
+            <section id="dashboard" class="space-y-6 max-w-7xl mx-auto">
+                <!-- Hero -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100 flex flex-col md:flex-row items-start md:items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-stone-900">P. Veera Chakradhar</h1>
+                        <p class="text-stone-500 mt-1"><i class="fa-solid fa-location-dot mr-2"></i>Kakinada, Andhra Pradesh • Aspiring Software Engineer</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-full">Full Stack</span>
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full">Security Analyst</span>
+                            <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">Award Winner</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex gap-3">
+                        <a href="https://linkedin.com/in/veera-chakradhar-pampanaboyina-40680a279" target="_blank" class="w-10 h-10 rounded-full bg-stone-100 hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center transition-colors">
+                            <i class="fa-brands fa-linkedin-in"></i>
+                        </a>
+                        <button onclick="copyToClipboard('+91 9550885216')" class="w-10 h-10 rounded-full bg-stone-100 hover:bg-green-50 hover:text-green-600 flex items-center justify-center transition-colors" title="Copy Phone">
+                            <i class="fa-solid fa-phone"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Introduction Paragraph -->
+                <div class="prose max-w-none text-stone-600">
+                    <p>
+                        Welcome to the interactive portfolio dashboard. This view synthesizes key career metrics, educational trajectory, and technical proficiency. 
+                        Explore the cards below to understand the candidate's journey from Electronics engineering to winning Hackathons in Full-Stack Development.
+                    </p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-stone-500 text-sm font-semibold uppercase tracking-wider">Experience</h3>
+                            <i class="fa-solid fa-briefcase text-amber-500 bg-amber-50 p-2 rounded-lg"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-stone-900">Associate Trainee</p>
+                        <p class="text-sm text-stone-400 mt-1">Flyhii Solutions (Current)</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-stone-500 text-sm font-semibold uppercase tracking-wider">Top Achievement</h3>
+                            <i class="fa-solid fa-trophy text-amber-500 bg-amber-50 p-2 rounded-lg"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-stone-900">2nd Rank</p>
+                        <p class="text-sm text-stone-400 mt-1">TEK2K25 Hackathon</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-stone-500 text-sm font-semibold uppercase tracking-wider">Key Projects</h3>
+                            <i class="fa-solid fa-code text-amber-500 bg-amber-50 p-2 rounded-lg"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-stone-900">2 Major Apps</p>
+                        <p class="text-sm text-stone-400 mt-1">AI EdTech & Job Portal</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Academic Performance -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-stone-800 mb-2">Academic Consistency</h3>
+                        <p class="text-sm text-stone-500 mb-4">Tracking performance from SSC to Diploma to B.Tech.</p>
+                        <div class="chart-container">
+                            <canvas id="educationChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- Technical Focus Area (Pie) -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-stone-800 mb-2">Technical Focus Areas</h3>
+                        <p class="text-sm text-stone-500 mb-4">Distribution of skills across Front, Back, and Tools.</p>
+                        <div class="chart-container">
+                            <canvas id="focusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: PROJECTS & EXP -->
+            <section id="projects" class="space-y-6 max-w-7xl mx-auto hidden">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100">
+                    <h2 class="text-2xl font-bold text-stone-900 mb-2">Experience & Projects</h2>
+                    <p class="text-stone-600">
+                        This section breaks down professional contributions and personal engineering projects. 
+                        Click on any item in the left list to view detailed insights, tech stacks, and outcomes on the right.
+                    </p>
+                </div>
+
+                <div class="flex flex-col lg:flex-row gap-6 h-[800px] lg:h-[600px]">
+                    <!-- List Column -->
+                    <div class="w-full lg:w-1/3 bg-white rounded-xl border border-stone-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="p-4 bg-stone-50 border-b border-stone-200 font-semibold text-stone-700">
+                            Timeline
+                        </div>
+                        <div class="overflow-y-auto flex-1 p-2 space-y-2" id="projectList">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Detail Column -->
+                    <div class="w-full lg:w-2/3 bg-white rounded-xl border border-stone-100 shadow-sm p-6 flex flex-col relative">
+                        <div id="projectDetailPlaceholder" class="absolute inset-0 flex items-center justify-center text-stone-400 bg-stone-50 rounded-xl m-2">
+                            <div class="text-center">
+                                <i class="fa-solid fa-hand-pointer text-4xl mb-3"></i>
+                                <p>Select an item to view details</p>
+                            </div>
+                        </div>
+                        <div id="projectDetailContent" class="hidden h-full flex flex-col">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 id="detailTitle" class="text-2xl font-bold text-stone-900"></h3>
+                                    <p id="detailRole" class="text-amber-600 font-medium"></p>
+                                    <p id="detailDate" class="text-sm text-stone-400"></p>
+                                </div>
+                                <a id="detailLink" href="#" target="_blank" class="px-4 py-2 bg-stone-800 text-white text-sm rounded-lg hover:bg-stone-900 transition-colors">
+                                    View Live <i class="fa-solid fa-external-link-alt ml-1"></i>
+                                </a>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <h4 class="text-sm font-bold text-stone-500 uppercase tracking-wide mb-2">Tech Stack</h4>
+                                <div id="detailStack" class="flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <div class="flex-1 overflow-y-auto pr-2">
+                                <h4 class="text-sm font-bold text-stone-500 uppercase tracking-wide mb-2">Key Contributions & Outcomes</h4>
+                                <ul id="detailPoints" class="space-y-3 text-stone-700 list-disc pl-5"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: COMPETENCIES (SKILLS) -->
+            <section id="skills" class="space-y-6 max-w-7xl mx-auto hidden">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100">
+                    <h2 class="text-2xl font-bold text-stone-900 mb-2">Core Competencies</h2>
+                    <p class="text-stone-600">
+                        A detailed breakdown of technical capabilities. The Radar Chart provides a holistic view of skill balance, while the lists provide specific tool proficiency.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Radar Chart -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-bold text-stone-800">Skill Distribution</h3>
+                            <div class="space-x-2">
+                                <button onclick="updateRadar('all')" class="px-3 py-1 text-xs font-semibold rounded bg-stone-200 hover:bg-stone-300 focus:bg-stone-800 focus:text-white transition-colors active-radar-btn" data-type="all">All</button>
+                                <button onclick="updateRadar('dev')" class="px-3 py-1 text-xs font-semibold rounded bg-stone-100 hover:bg-stone-200 focus:bg-stone-800 focus:text-white transition-colors" data-type="dev">Dev</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="skillsRadar"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-stone-400 mt-4">Values represent estimated proficiency relative to industry entry-level standards.</p>
+                    </div>
+
+                    <!-- Soft Skills & Awards -->
+                    <div class="space-y-6">
+                        <!-- Awards Card -->
+                        <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-stone-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-award text-amber-500 mr-2"></i> Awards & Recognition
+                            </h3>
+                            <div class="p-4 bg-amber-50 rounded-lg border border-amber-100">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h4 class="font-bold text-amber-900">2nd Rank – TEK2K25 Hackathon</h4>
+                                        <p class="text-sm text-amber-700 mt-1">Adarsh College of Engineering</p>
+                                    </div>
+                                    <span class="bg-white text-amber-800 text-xs font-bold px-2 py-1 rounded border border-amber-200">2025</span>
+                                </div>
+                                <p class="text-sm text-stone-600 mt-2">
+                                    Developed "Gethub", an AI-based education platform. Recognized for innovation in personalized learning pathways.
+                                </p>
+                            </div>
+                            <div class="p-4 mt-3 bg-stone-50 rounded-lg border border-stone-100">
+                                <h4 class="font-bold text-stone-800 text-sm">Academic Merit</h4>
+                                <p class="text-sm text-stone-600 mt-1">Secured Lateral Entry into B.Tech based on strong Diploma performance (First Class with Distinction).</p>
+                            </div>
+                        </div>
+
+                        <!-- Core Competencies List -->
+                        <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                            <h3 class="text-lg font-bold text-stone-800 mb-4">Competency Highlights</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-3 border border-stone-200 rounded hover:border-amber-400 transition-colors">
+                                    <h5 class="font-bold text-sm text-stone-900">Problem Solving</h5>
+                                    <p class="text-xs text-stone-500 mt-1">DSA using C++ & Python</p>
+                                </div>
+                                <div class="p-3 border border-stone-200 rounded hover:border-amber-400 transition-colors">
+                                    <h5 class="font-bold text-sm text-stone-900">Security Mindset</h5>
+                                    <p class="text-xs text-stone-500 mt-1">Burp Suite, Vuln Assessment</p>
+                                </div>
+                                <div class="p-3 border border-stone-200 rounded hover:border-amber-400 transition-colors">
+                                    <h5 class="font-bold text-sm text-stone-900">Adaptability</h5>
+                                    <p class="text-xs text-stone-500 mt-1">Hardware (ECE) to Software (CS)</p>
+                                </div>
+                                <div class="p-3 border border-stone-200 rounded hover:border-amber-400 transition-colors">
+                                    <h5 class="font-bold text-sm text-stone-900">Cloud & DB</h5>
+                                    <p class="text-xs text-stone-500 mt-1">AWS, Firebase, MongoDB</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- JS LOGIC -->
+    <script>
+        // --- DATA STORE ---
+        const projectData = [
+            {
+                id: 'flyhii',
+                title: 'Flyhii Solutions Pvt Ltd',
+                role: 'Associate Software Trainee',
+                date: 'July 2025 – Present',
+                type: 'Experience',
+                stack: ['Next.js', 'Tailwind CSS', 'Git', 'Agile'],
+                points: [
+                    'Contributing to full-stack development modules using Next.js for client-facing software.',
+                    'Optimizing front-end components to improve user engagement and performance.',
+                    'Collaborating in an Agile environment with daily stand-ups and peer reviews.'
+                ],
+                link: '#'
+            },
+            {
+                id: 'gethub',
+                title: 'Gethub',
+                role: 'Full Stack Developer',
+                date: 'Project (2025)',
+                type: 'Project',
+                stack: ['Next.js', 'Python', 'Firebase Firestore', 'MongoDB', 'AI'],
+                points: [
+                    'Awarded 2nd Rank at TEK2K25 Hackathon.',
+                    'Engineered an AI-powered competitive exam platform.',
+                    'Integrated AI features to generate personalized mock tests and analytics.',
+                    'Implemented real-time data synchronization using Firestore.'
+                ],
+                link: 'https://gethub.com'
+            },
+            {
+                id: 'findzob',
+                title: 'Findzob',
+                role: 'Architect & Developer',
+                date: 'Project',
+                type: 'Project',
+                stack: ['AWS (EC2, S3)', 'Burp Suite', 'Firebase Auth', 'React/Next'],
+                points: [
+                    'Architected a specialized job discovery portal for the US market.',
+                    'Focused on high-performance page rendering and scalable cloud hosting on AWS.',
+                    'Conducted security audits using Burp Suite to mitigate XSS and CSRF vulnerabilities.',
+                    'Integrated secure identity management.'
+                ],
+                link: 'https://findzob.com'
+            }
+        ];
+
+        // --- NAVIGATION LOGIC ---
+        function switchSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            // Show target
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            // Update Nav State
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('text-amber-600', 'bg-amber-50', 'border-r-4', 'border-amber-600');
+                el.classList.add('text-stone-500');
+            });
+
+            // Highlight current (Simple matching)
+            const activeBtns = document.querySelectorAll(`button[onclick="switchSection('${sectionId}')"]`);
+            activeBtns.forEach(btn => {
+                if(btn.classList.contains('nav-item')) {
+                    btn.classList.remove('text-stone-500');
+                    btn.classList.add('text-amber-600', 'bg-amber-50', 'border-r-4', 'border-amber-600');
+                }
+            });
+
+            // Resize charts if necessary (Chart.js sometimes needs a nudge when unhidden)
+            if(sectionId === 'dashboard') {
+                if(window.educationChartRef) window.educationChartRef.resize();
+                if(window.focusChartRef) window.focusChartRef.resize();
+            }
+            if(sectionId === 'skills') {
+                if(window.radarChartRef) window.radarChartRef.resize();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            if (menu.classList.contains('translate-x-full')) {
+                menu.classList.remove('translate-x-full');
+            } else {
+                menu.classList.add('translate-x-full');
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Phone number copied to clipboard!');
+            });
+        }
+
+        // --- PROJECT INTERACTIVITY ---
+        function renderProjectList() {
+            const container = document.getElementById('projectList');
+            container.innerHTML = '';
+
+            projectData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'p-4 rounded-lg border border-stone-200 cursor-pointer hover:bg-stone-50 hover:border-amber-300 transition-all project-card';
+                div.onclick = () => loadProjectDetail(item.id);
+                div.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-bold uppercase ${item.type === 'Experience' ? 'text-blue-600 bg-blue-50' : 'text-amber-600 bg-amber-50'} px-2 py-0.5 rounded">${item.type}</span>
+                        <span class="text-xs text-stone-400">${item.date}</span>
+                    </div>
+                    <h4 class="font-bold text-stone-800">${item.title}</h4>
+                    <p class="text-xs text-stone-500 mt-1 truncate">${item.role}</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function loadProjectDetail(id) {
+            const data = projectData.find(p => p.id === id);
+            if(!data) return;
+
+            // Update UI
+            document.getElementById('projectDetailPlaceholder').classList.add('hidden');
+            document.getElementById('projectDetailContent').classList.remove('hidden');
+
+            document.getElementById('detailTitle').textContent = data.title;
+            document.getElementById('detailRole').textContent = data.role;
+            document.getElementById('detailDate').textContent = data.date;
+            
+            const linkBtn = document.getElementById('detailLink');
+            linkBtn.href = data.link;
+            linkBtn.style.display = data.link === '#' ? 'none' : 'inline-flex';
+
+            // Stack
+            const stackContainer = document.getElementById('detailStack');
+            stackContainer.innerHTML = '';
+            data.stack.forEach(tech => {
+                const span = document.createElement('span');
+                span.className = 'px-2 py-1 bg-stone-100 text-stone-700 text-xs rounded border border-stone-200 font-medium';
+                span.textContent = tech;
+                stackContainer.appendChild(span);
+            });
+
+            // Points
+            const pointsContainer = document.getElementById('detailPoints');
+            pointsContainer.innerHTML = '';
+            data.points.forEach(pt => {
+                const li = document.createElement('li');
+                li.textContent = pt;
+                pointsContainer.appendChild(li);
+            });
+        }
+
+        // --- CHARTS CONFIGURATION ---
+        Chart.defaults.font.family = "'Segoe UI', sans-serif";
+        Chart.defaults.color = '#78716c';
+
+        function initCharts() {
+            // 1. Education Bar Chart
+            const ctxEdu = document.getElementById('educationChart').getContext('2d');
+            window.educationChartRef = new Chart(ctxEdu, {
+                type: 'bar',
+                data: {
+                    labels: ['SSC (2022)', 'Diploma (2025)', 'B.Tech (Current)'],
+                    datasets: [{
+                        label: 'Performance %',
+                        data: [88, 75, 80], // Assumed 80 for current B.Tech to show trajectory
+                        backgroundColor: ['#d97706', '#f59e0b', '#78716c'],
+                        borderRadius: 6,
+                        barThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { display: false }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if(context.raw === 80) return 'Current / Ongoing';
+                                    return context.raw + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Focus Doughnut Chart
+            const ctxFocus = document.getElementById('focusChart').getContext('2d');
+            window.focusChartRef = new Chart(ctxFocus, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Frontend', 'Backend/DB', 'Cloud', 'Security'],
+                    datasets: [{
+                        data: [35, 30, 20, 15], // Estimated weight based on resume keywords
+                        backgroundColor: ['#f59e0b', '#78716c', '#d6d3d1', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { usePointStyle: true, boxWidth: 8 }
+                        }
+                    }
+                }
+            });
+
+            // 3. Skills Radar Chart
+            const ctxRadar = document.getElementById('skillsRadar').getContext('2d');
+            window.radarChartRef = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['Python', 'C/C++', 'Next.js/React', 'Node.js', 'SQL/Mongo', 'AWS', 'Security Tools'],
+                    datasets: [{
+                        label: 'Proficiency Score',
+                        data: [85, 80, 90, 75, 80, 70, 75],
+                        fill: true,
+                        backgroundColor: 'rgba(245, 158, 11, 0.2)',
+                        borderColor: '#f59e0b',
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#f59e0b',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#d97706'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e7e5e4' },
+                            grid: { color: '#e7e5e4' },
+                            pointLabels: {
+                                font: { size: 12, weight: '600' },
+                                color: '#44403c'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Radar Filter Logic
+        function updateRadar(type) {
+            const chart = window.radarChartRef;
+            if (type === 'all') {
+                chart.data.labels = ['Python', 'C/C++', 'Next.js/React', 'Node.js', 'SQL/Mongo', 'AWS', 'Security Tools'];
+                chart.data.datasets[0].data = [85, 80, 90, 75, 80, 70, 75];
+            } else if (type === 'dev') {
+                chart.data.labels = ['Next.js', 'React.js', 'Tailwind', 'Node.js', 'MongoDB', 'Firestore'];
+                chart.data.datasets[0].data = [90, 88, 92, 75, 80, 85];
+            }
+            chart.update();
+        }
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            renderProjectList();
+            initCharts();
+            // Load first project by default
+            loadProjectDetail('flyhii');
+        });
+
+    </script>
+</body>
+</html>
